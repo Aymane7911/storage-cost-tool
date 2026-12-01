@@ -1,0 +1,4 @@
+Name,Content-Length,Last-Modified,AccessTier
+logs/a.dat,100000000000,2020-01-01T00:00:00.000Z,Hot
+logs/b.dat,100000000000,2030-01-01T00:00:00.000Z,Hot
+tmp/c.dat,50000000000,2030-01-01T00:00:00.000Z,Hot
