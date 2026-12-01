@@ -1,17 +1,20 @@
 {
   "Rules": [
     {
-      "ID": "archive-stale-logs",
+      "ID": "transition-logs",
       "Filter": {
         "Prefix": "logs/"
       },
       "Status": "Enabled",
       "Transitions": [
         {
-          "Days": 365,
+          "Days": 90,
           "StorageClass": "GLACIER_IR"
         }
-      ]
+      ],
+      "Expiration": {
+        "Days": 730
+      }
     }
   ]
 }
