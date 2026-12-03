@@ -2,13 +2,16 @@
   "rules": [
     {
       "enabled": true,
-      "name": "archive-stale-logs",
+      "name": "transition-logs",
       "type": "Lifecycle",
       "definition": {
         "actions": {
           "baseBlob": {
             "tierToCold": {
-              "daysAfterModificationGreaterThan": 365
+              "daysAfterModificationGreaterThan": 90
+            },
+            "delete": {
+              "daysAfterModificationGreaterThan": 730
             }
           }
         },
@@ -18,6 +21,28 @@
           ],
           "prefixMatch": [
             "my-container/logs/"
+          ]
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "name": "expire-tmp",
+      "type": "Lifecycle",
+      "definition": {
+        "actions": {
+          "baseBlob": {
+            "delete": {
+              "daysAfterModificationGreaterThan": 30
+            }
+          }
+        },
+        "filters": {
+          "blobTypes": [
+            "blockBlob"
+          ],
+          "prefixMatch": [
+            "my-container/tmp/"
           ]
         }
       }
