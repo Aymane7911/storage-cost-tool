@@ -1,0 +1,8 @@
+{
+  "rules": [
+    { "match": ["tmp", "temp", "cache"], "action": "expire", "days": 30 },
+    { "match": ["logs", "log"], "action": "transition", "days": 90, "expireDays": 730 },
+    { "match": ["backups", "backup"], "action": "transition", "days": 30 }
+  ],
+  "default": { "action": "transition", "days": 365 }
+}

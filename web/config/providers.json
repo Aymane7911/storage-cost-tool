@@ -1,0 +1,28 @@
+{
+  "aws": {
+    "label": "AWS S3",
+    "hotTier": "STANDARD",
+    "coldTier": "GLACIER_IR",
+    "transitionPer1000": 0.02,
+    "pricePerGbMonth": {
+      "STANDARD": 0.023,
+      "STANDARD_IA": 0.0125,
+      "GLACIER_IR": 0.004,
+      "DEEP_ARCHIVE": 0.00099
+    },
+    "columns": { "key": "key", "size": "size_bytes", "modified": "last_modified" }
+  },
+  "azure": {
+    "label": "Azure Blob Storage",
+    "hotTier": "Hot",
+    "coldTier": "Cold",
+    "transitionPer1000": 0.018,
+    "pricePerGbMonth": {
+      "Hot": 0.018,
+      "Cool": 0.01,
+      "Cold": 0.0036,
+      "Archive": 0.002
+    },
+    "columns": { "key": "Name", "size": "Content-Length", "modified": "Last-Modified" }
+  }
+}
