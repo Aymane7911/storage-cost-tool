@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { buildReport } from "@/lib/report";
 
 type Rule = { action: string; days: number; expireDays?: number };
 type Row = {
@@ -138,6 +139,14 @@ export default function Home() {
 
         {result && (
           <section className="mt-10 space-y-8">
+          <div className="flex justify-end">
+  <button
+    onClick={() => buildReport(result)}
+    className="rounded border border-gray-300 px-3 py-1.5 text-sm font-medium"
+  >
+    Download PDF report
+  </button>
+</div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-lg border border-gray-200 p-4">
                 <div className="text-sm text-gray-500">Current monthly cost</div>
