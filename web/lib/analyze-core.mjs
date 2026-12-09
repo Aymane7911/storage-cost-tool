@@ -1,10 +1,14 @@
-import fs from "node:fs";
-import path from "node:path";
-import { DuckDBInstance } from "@duckdb/node-api";
+// Pure analysis logic. It imports nothing, so it can run in Node and in the browser.
+// The caller supplies:
+//   engine: { query(sql) -> rows, run(sql) }
+//   input:  { kind: "csv", file: "<path or name the engine can open>" }
+//        or { kind: "manifest", manifest: <parsed manifest.json>, dir: "<folder holding the data files>" }
 
 const GIB = 1024 ** 3; // AWS and Azure bill a "GB" as 2^30 bytes
 const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const id = (s) => `"${String(s).replace(/"/g, '""')}"`;
+const baseName = (name) => String(name).split("/").pop();
+const joinFile = (dir, name) => (dir && dir !== "." ? `${dir}/${baseName(name)}` : baseName(name));
 
 export async function analyze({
   provider = "aws",
@@ -12,27 +16,26 @@ export async function analyze({
   input,
   providers,
   rules: ruleSet,
+  engine,
 }) {
   const config = providers[provider];
   if (!config) {
     throw new Error(`Unknown provider "${provider}". Use ${Object.keys(providers).join(" or ")}.`);
   }
-  input = input ?? `sample-inventory-${provider}.csv`;
+  if (!input) throw new Error("No input file given");
+  if (!engine) throw new Error("No database engine given");
+  const { query, run } = engine;
 
   const { columns, pricePerGbMonth, hotTier, coldTier } = config;
   // S3 does not transition objects under 128 KB by default
   const minBytes = provider === "aws" ? 128 * 1024 : 0;
   const feePer1000 = config.transitionPer1000; // optional
 
-  const instance = await DuckDBInstance.create(":memory:");
-  const conn = await instance.connect();
-  const query = async (sql) => (await conn.runAndReadAll(sql)).getRowObjects();
-
   // ---- Load the inventory into one common shape ----
   async function azureInventory() {
-    const manifest = JSON.parse(fs.readFileSync(input, "utf8"));
+    const { manifest, dir } = input;
     if (container === "YOUR-CONTAINER") throw new Error("Give your real container name");
-    const files = manifest.files.map((f) => lit(path.join(path.dirname(input), path.basename(f.blob))));
+    const files = manifest.files.map((f) => lit(joinFile(dir, f.blob)));
     const from = `read_csv([${files}], header=true, all_varchar=true, union_by_name=true)`;
     const header = (await query(`DESCRIBE SELECT * FROM ${from}`)).map((r) => r.column_name);
     for (const n of ["Name", "Content-Length", "Last-Modified", "AccessTier"]) {
@@ -57,29 +60,29 @@ export async function analyze({
     };
   }
 
-  async function source() {
-    if (provider === "azure" && input.endsWith(".json")) return azureInventory();
-    if (input.endsWith(".json")) {
-      // Real S3 Inventory: headerless gzipped CSV, column names live in manifest.json.
-      const manifest = JSON.parse(fs.readFileSync(input, "utf8"));
-      if (manifest.fileFormat !== "CSV") throw new Error("Only CSV inventories are supported");
-      const names = manifest.fileSchema.split(",").map((s) => s.trim());
-      for (const n of ["Key", "Size", "LastModifiedDate", "StorageClass"]) {
-        if (!names.includes(n)) throw new Error(`Inventory is missing the ${n} field`);
-      }
-      const files = manifest.files.map((f) => lit(path.join(path.dirname(input), path.basename(f.key))));
-      return {
-        from: `read_csv([${files}], header=false, all_varchar=true, delim=',', quote='"', names=[${names.map(lit)}])`,
-        key: `url_decode(replace("Key", '+', '%20'))`,
-        size: `"Size"`,
-        modified: `"LastModifiedDate"`,
-        tier: `"StorageClass"`,
-        current: names.includes("IsLatest")
-          ? `lower("IsLatest") = 'true' AND lower("IsDeleteMarker") <> 'true'`
-          : "true",
-      };
+  async function s3Inventory() {
+    // Real S3 Inventory: headerless gzipped CSV, column names live in manifest.json.
+    const { manifest, dir } = input;
+    if (manifest.fileFormat !== "CSV") throw new Error("Only CSV inventories are supported");
+    const names = manifest.fileSchema.split(",").map((s) => s.trim());
+    for (const n of ["Key", "Size", "LastModifiedDate", "StorageClass"]) {
+      if (!names.includes(n)) throw new Error(`Inventory is missing the ${n} field`);
     }
-    const from = `read_csv(${lit(input)}, header=true, all_varchar=true)`;
+    const files = manifest.files.map((f) => lit(joinFile(dir, f.key)));
+    return {
+      from: `read_csv([${files}], header=false, all_varchar=true, delim=',', quote='"', names=[${names.map(lit)}])`,
+      key: `url_decode(replace("Key", '+', '%20'))`,
+      size: `"Size"`,
+      modified: `"LastModifiedDate"`,
+      tier: `"StorageClass"`,
+      current: names.includes("IsLatest")
+        ? `lower("IsLatest") = 'true' AND lower("IsDeleteMarker") <> 'true'`
+        : "true",
+    };
+  }
+
+  async function csvInventory() {
+    const from = `read_csv(${lit(input.file)}, header=true, all_varchar=true)`;
     const header = (await query(`DESCRIBE SELECT * FROM ${from}`)).map((r) => r.column_name);
     const tierColumn = columns.tier ?? (provider === "azure" ? "AccessTier" : "storage_class");
     let key = id(columns.key);
@@ -98,8 +101,14 @@ export async function analyze({
     };
   }
 
+  async function source() {
+    if (input.kind === "manifest") return provider === "azure" ? azureInventory() : s3Inventory();
+    if (input.kind === "csv") return csvInventory();
+    throw new Error(`Unknown input kind "${input.kind}"`);
+  }
+
   const s = await source();
-  await conn.run(`
+  await run(`
     CREATE TABLE objects AS
     SELECT
       ${s.key} AS key,
@@ -122,7 +131,7 @@ export async function analyze({
   if (check.bad_dates > 0) throw new Error(`${check.bad_dates} objects have an unreadable date`);
 
   // Files at the bucket root have no folder, so no rule should touch them
-  await conn.run(`
+  await run(`
     CREATE TABLE aged AS
     SELECT
       CASE WHEN contains(key, '/') THEN split_part(key, '/', 1) ELSE '' END AS folder,

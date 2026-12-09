@@ -5,6 +5,7 @@ import path from "node:path";
 import { analyze } from "@/lib/analyze-core.mjs";
 import providers from "@/config/providers.json";
 import rules from "@/config/rules.json";
+import { createNodeEngine } from "@/lib/engine-node.mjs";
 
 export const runtime = "nodejs";
 
@@ -37,13 +38,15 @@ export async function POST(req: Request) {
   const input = path.join(dir, "inventory.csv");
   try {
     await fs.writeFile(input, Buffer.from(await file.arrayBuffer()));
-    const result = await analyze({
-      provider,
-      container: container || undefined,
-      input,
-      providers,
-      rules,
-    });
+    const engine = await createNodeEngine();
+const result = await analyze({
+  provider,
+  container: container || undefined,
+  input: { kind: "csv", file: input },
+  providers,
+  rules,
+  engine,
+});
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Analysis failed";
