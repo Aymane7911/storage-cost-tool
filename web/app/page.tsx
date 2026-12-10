@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { buildReport } from "@/lib/report";
+import { analyze } from "@/lib/analyze-core.mjs";
+import providers from "@/config/providers.json";
+import rules from "@/config/rules.json";
 
 type Rule = { action: string; days: number; expireDays?: number };
 type Row = {
@@ -45,26 +48,39 @@ export default function Home() {
   const [result, setResult] = useState<Result | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!file) return;
-    setLoading(true);
-    setError(null);
-    setResult(null);
-    try {
-      const body = new FormData();
-      body.append("file", file);
-      body.append("provider", provider);
-      body.append("container", container);
-      const res = await fetch("/api/analyze", { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Something went wrong");
-      setResult(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
-      setLoading(false);
+  e.preventDefault();
+  if (!file) return;
+  setLoading(true);
+  setError(null);
+  setResult(null);
+  let session: { close: () => Promise<void> } | null = null;
+  try {
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      throw new Error("Please choose a .csv inventory file");
     }
+    if (provider === "azure" && !container.trim()) {
+      throw new Error("Enter the container name for Azure");
+    }
+    // Loaded only in the browser, and only when needed
+    const { createBrowserEngine } = await import("@/lib/engine-browser");
+    const s = await createBrowserEngine(file);
+    session = s;
+    const data = await analyze({
+      provider,
+      container: container.trim() || undefined,
+      input: { kind: "csv", file: s.fileName },
+      providers,
+      rules,
+      engine: s.engine,
+    });
+    setResult(data as unknown as Result);
+  } catch (err) {
+    setError(err instanceof Error ? err.message : "Something went wrong");
+  } finally {
+    await session?.close().catch(() => {});
+    setLoading(false);
   }
+}
 
   function downloadPolicy() {
     if (!result) return;
@@ -132,6 +148,9 @@ export default function Home() {
             {loading ? "Analyzing..." : "Analyze"}
           </button>
         </form>
+        <p className="mt-2 text-sm text-gray-500">
+  Your file is analyzed in your browser. It is never uploaded.
+</p>
 
         {error && (
           <div className="mt-6 rounded border border-red-300 bg-red-50 p-4 text-red-800">{error}</div>

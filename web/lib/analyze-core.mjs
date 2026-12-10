@@ -109,7 +109,7 @@ export async function analyze({
 
   const s = await source();
   await run(`
-    CREATE TABLE objects AS
+    CREATE OR REPLACE TABLE objects AS
     SELECT
       ${s.key} AS key,
       COALESCE(TRY_CAST(${s.size} AS BIGINT), 0) AS size,
@@ -132,7 +132,7 @@ export async function analyze({
 
   // Files at the bucket root have no folder, so no rule should touch them
   await run(`
-    CREATE TABLE aged AS
+    CREATE OR REPLACE TABLE aged AS
     SELECT
       CASE WHEN contains(key, '/') THEN split_part(key, '/', 1) ELSE '' END AS folder,
       tier,
