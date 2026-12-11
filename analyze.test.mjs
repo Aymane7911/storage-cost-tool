@@ -5,6 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { analyze as analyzeCore } from "./analyze-core.mjs";
+import { createNodeEngine } from "./engine-node.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const analyze = path.join(here, "analyze.mjs");
@@ -162,4 +164,35 @@ test("validator rejects a broken policy", () => {
 
 test("unknown provider fails instead of guessing", () => {
   assert.throws(() => run(analyze, ["gcp"]));
+});
+
+test("core returns the numbers as data (no console parsing)", async () => {
+  const providers = JSON.parse(fs.readFileSync(path.join(dir, "providers.json"), "utf8"));
+  const rules = JSON.parse(fs.readFileSync(path.join(dir, "rules.json"), "utf8"));
+  const engine = await createNodeEngine();
+  const result = await analyzeCore({
+    provider: "aws",
+    input: { kind: "csv", file: path.join(dir, "tiny-aws.csv").replaceAll("\\", "/") },
+    providers,
+    rules,
+    engine,
+  });
+
+  const close = (actual, expected) =>
+    assert.ok(Math.abs(actual - expected) < 0.01, `expected ${expected}, got ${actual}`);
+  const logs = result.rows.find((r) => r.folder === "logs");
+  const tmp = result.rows.find((r) => r.folder === "tmp");
+  close(logs.monthlyCost, 4.28);
+  close(logs.monthlySaving, 2.14);
+  assert.equal(logs.deleteFiles, 1);
+  close(tmp.monthlyCost, 1.07);
+  close(tmp.monthlySaving, 0);
+  close(result.totals.monthlySaving, 2.14);
+  assert.equal(result.policy.Rules.length, 2);
+});
+
+test("core stays browser-safe: no Node or DuckDB imports", () => {
+  const code = fs.readFileSync(path.join(here, "analyze-core.mjs"), "utf8");
+  assert.ok(!/from\s+["']node:/.test(code), "analyze-core.mjs imports a Node module");
+  assert.ok(!code.includes("@duckdb"), "analyze-core.mjs imports DuckDB directly");
 });

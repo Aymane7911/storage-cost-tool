@@ -1,13 +1,28 @@
 import fs from "node:fs";
+import path from "node:path";
 import { analyze } from "./analyze-core.mjs";
+import { createNodeEngine } from "./engine-node.mjs";
 
 // Usage: node analyze.mjs aws|azure [container] [inventory.csv | manifest.json]
-const [provider = "aws", container, input] = process.argv.slice(2);
+const [provider = "aws", container, inputArg] = process.argv.slice(2);
+
+function buildInput(file) {
+  if (file.endsWith(".json")) {
+    return {
+      kind: "manifest",
+      manifest: JSON.parse(fs.readFileSync(file, "utf8")),
+      dir: path.dirname(file).replace(/\\/g, "/"),
+    };
+  }
+  return { kind: "csv", file };
+}
 
 try {
   const providers = JSON.parse(fs.readFileSync("providers.json", "utf8"));
   const rules = JSON.parse(fs.readFileSync("rules.json", "utf8"));
-  const result = await analyze({ provider, container, input, providers, rules });
+  const input = buildInput(inputArg ?? `sample-inventory-${provider}.csv`);
+  const engine = await createNodeEngine();
+  const result = await analyze({ provider, container, input, providers, rules, engine });
 
   console.log(`\n${result.label}`);
   console.table(

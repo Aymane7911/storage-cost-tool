@@ -8,7 +8,6 @@ const root = path.resolve(web, "..");
 
 const copies = [
   ["analyze-core.mjs", "lib/analyze-core.mjs"],
-  ["engine-node.mjs", "lib/engine-node.mjs"],
   ["providers.json", "config/providers.json"],
   ["rules.json", "config/rules.json"],
 ];

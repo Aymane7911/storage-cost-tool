@@ -75,8 +75,13 @@ export default function Home() {
     });
     setResult(data as unknown as Result);
   } catch (err) {
-    setError(err instanceof Error ? err.message : "Something went wrong");
-  } finally {
+  const message = err instanceof Error ? err.message : "Something went wrong";
+  setError(
+    /memory/i.test(message)
+      ? "This file is too large for your browser to analyze. Try a smaller inventory, for example one container or one prefix at a time."
+      : message
+  );
+}finally {
     await session?.close().catch(() => {});
     setLoading(false);
   }
