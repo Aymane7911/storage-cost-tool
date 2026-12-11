@@ -63,3 +63,7 @@ export async function createBrowserEngine(file: File) {
     },
   };
 }
+// Starts loading the database early, so the first analysis feels faster
+export function warmUp() {
+  return getDb().then(() => undefined);
+}
