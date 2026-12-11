@@ -11,8 +11,6 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@duckdb/node-api": "^2.0.1-r.1",
-    "@tailwindcss/postcss": "^4.3.5",
-    "tailwindcss": "^4.3.5"
+    "@duckdb/node-api": "^2.0.1-r.1"
   }
 }
