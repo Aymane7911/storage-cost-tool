@@ -344,16 +344,7 @@ export default function Home() {
                   Analyze my own file
                 </a>
               </div>
-              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
-                {["Your file is never uploaded", "AWS S3 and Azure Blob", "Ready-to-apply policy"].map(
-                  (t) => (
-                    <li key={t} className="flex items-center gap-1.5">
-                      <span className="text-emerald-600 dark:text-emerald-400">&#10003;</span>
-                      {t}
-                    </li>
-                  )
-                )}
-              </ul>
+              
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white/80 p-6 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">

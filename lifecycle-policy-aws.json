@@ -1,6 +1,29 @@
 {
   "Rules": [
     {
+      "ID": "expire-tmp",
+      "Filter": {
+        "Prefix": "tmp/"
+      },
+      "Status": "Enabled",
+      "Expiration": {
+        "Days": 30
+      }
+    },
+    {
+      "ID": "transition-backups",
+      "Filter": {
+        "Prefix": "backups/"
+      },
+      "Status": "Enabled",
+      "Transitions": [
+        {
+          "Days": 30,
+          "StorageClass": "GLACIER_IR"
+        }
+      ]
+    },
+    {
       "ID": "transition-logs",
       "Filter": {
         "Prefix": "logs/"
@@ -17,14 +40,43 @@
       }
     },
     {
-      "ID": "expire-tmp",
+      "ID": "transition-images",
       "Filter": {
-        "Prefix": "tmp/"
+        "Prefix": "images/"
       },
       "Status": "Enabled",
-      "Expiration": {
-        "Days": 30
-      }
+      "Transitions": [
+        {
+          "Days": 365,
+          "StorageClass": "GLACIER_IR"
+        }
+      ]
+    },
+    {
+      "ID": "transition-exports",
+      "Filter": {
+        "Prefix": "exports/"
+      },
+      "Status": "Enabled",
+      "Transitions": [
+        {
+          "Days": 365,
+          "StorageClass": "GLACIER_IR"
+        }
+      ]
+    },
+    {
+      "ID": "transition-my docs",
+      "Filter": {
+        "Prefix": "my docs/"
+      },
+      "Status": "Enabled",
+      "Transitions": [
+        {
+          "Days": 365,
+          "StorageClass": "GLACIER_IR"
+        }
+      ]
     }
   ]
 }

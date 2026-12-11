@@ -1,3 +1,7 @@
 node_modules/
 sample-inventory*.csv
 .env
+
+fake-s3-inventory/
+fake-s3-plain.csv
+out-*.txt
