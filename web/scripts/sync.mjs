@@ -13,9 +13,14 @@ const copies = [
 ];
 
 for (const [from, to] of copies) {
+  const src = path.join(root, from);
   const dest = path.join(web, to);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(path.join(root, from), dest);
+  if (!fs.existsSync(src)) {
+    console.log(`skipped ${from} (not found in the parent folder, using the committed copy)`);
+    continue;
+  }
+  fs.copyFileSync(src, dest);
   console.log(`synced ${from} -> web/${to}`);
 }
 

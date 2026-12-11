@@ -40,8 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/lib/analyze-core.mjs
-/config/
+
 /lib/engine-node.mjs
 
 /public/duckdb/
