@@ -1,6 +1,7 @@
 {
   "aws": {
     "label": "AWS S3",
+    "region": "US East (N. Virginia)",
     "hotTier": "STANDARD",
     "coldTier": "GLACIER_IR",
     "transitionPer1000": 0.02,
@@ -13,16 +14,17 @@
     "columns": { "key": "key", "size": "size_bytes", "modified": "last_modified" }
   },
   "azure": {
-    "label": "Azure Blob Storage",
-    "hotTier": "Hot",
-    "coldTier": "Cold",
-    "transitionPer1000": 0.018,
-    "pricePerGbMonth": {
-      "Hot": 0.018,
-      "Cool": 0.01,
-      "Cold": 0.0036,
-      "Archive": 0.002
-    },
-    "columns": { "key": "Name", "size": "Content-Length", "modified": "Last-Modified" }
-  }
+  "label": "Azure Blob Storage",
+  "region": "East US 2, LRS",
+  "hotTier": "Hot",
+  "coldTier": "Cold",
+  "transitionPer1000": 0.018,
+  "pricePerGbMonth": {
+    "Hot": 0.0184,
+    "Cool": 0.01,
+    "Cold": 0.0036,
+    "Archive": 0.002
+  },
+  "columns": { "key": "Name", "size": "Content-Length", "modified": "Last-Modified" }
+}
 }
