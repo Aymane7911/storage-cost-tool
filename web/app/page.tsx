@@ -302,7 +302,7 @@ export default function Home() {
                   <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
                 </svg>
               </span>
-              <span className="font-semibold tracking-tight">Storage Cost Analyzer</span>
+              <span className="font-semibold tracking-tight">Optimico</span>
             </div>
             <div className="flex items-center gap-4">
               <a

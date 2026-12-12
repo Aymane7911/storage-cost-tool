@@ -6,7 +6,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Cloud storage cost analyzer",
+  title: "Optimico",
   description:
     "Find stale cloud storage, estimate monthly savings and get a lifecycle policy for AWS S3 and Azure Blob. Your file never leaves your browser.",
 };
